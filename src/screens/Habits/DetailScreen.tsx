@@ -8,12 +8,13 @@ import type { habitLogCreateData } from "@/src/schemas/habitLog.schema";
 import { updateHabitsRequest, deleteHabitRequest, updateHabitLogRequest } from '@/src/services/habit';
 import { z } from 'zod';
 import { HabitUpdateSchema } from '@/src/schemas/habit.schema';
-import { HabitLogUpdateSchema } from '@/src/schemas/habitLog.schema';
+import { HabitLogUpdateSchema, habitLogReadData } from '@/src/schemas/habitLog.schema';
 import { useHabits } from '@/src/context/HabitProvider';
 
 interface HabitDetailScreenProps {
   habit: habitReadData;
-  initialProgress?: number; // valor entre 0 y 1
+  initialProgress?: number;
+  habitLog: habitLogReadData;
   onSave?: (updatedHabit: habitReadData, progress: number, newLog: habitLogCreateData) => void;
   onDelete?: (habitId: string) => void;
 }
@@ -21,6 +22,7 @@ interface HabitDetailScreenProps {
 export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
   habit: initialHabit,
   initialProgress = 0,
+  habitLog,
   onSave,
   onDelete,
 }) => {
@@ -28,14 +30,12 @@ export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
   const [habit, setHabit] = useState<habitReadData>(initialHabit);
   const [progress, setProgress] = useState<number>(initialProgress);
   const [loading, setLoading] = useState(false);
-  const {reloadAll} = useHabits();
+  const { reloadAll } = useHabits();
 
   /** 🔹 Actualiza hábito y log */
   const handleUpdate = async () => {
     setLoading(true);
-
     try {
-      // 1️⃣ Preparar datos para actualizar hábito
       const habitData = HabitUpdateSchema.parse({
         title: habit.title,
         category: habit.category,
@@ -46,21 +46,12 @@ export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
 
       await updateHabitsRequest(habit.id, habitData);
 
-      // 2️⃣ Preparar datos para log del día
-      const newLog: habitLogCreateData = {
-        habit_id: habit.id,
-        user_id: habit.user_id,
-        log_date: new Date().toISOString(),
-        progress_value: Math.round(progress * habit.goal_value),
-        status: progress >= 1 ? 'completed' : 'in_progress',
-      };
-
       const logData = HabitLogUpdateSchema.parse({
-        progress_value: newLog.progress_value,
-        status: newLog.status,
+        progress_value: progress,
+        status: progress === 100 ? 'completed' : 'in_progress',
       });
 
-      //await updateHabitLogRequest(newLog.habit_id, logData);
+      const newLog = await updateHabitLogRequest(habitLog.id, logData);
 
       if (onSave) onSave(habit, progress, newLog);
       router.push("/home");
@@ -73,33 +64,42 @@ export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
         Alert.alert('Error', 'Ocurrió un error al actualizar el hábito');
       }
     } finally {
-      reloadAll()
+      reloadAll();
       setLoading(false);
     }
   };
 
+  /** 🔹 Eliminar hábito con alerta */
   const handleDelete = () => {
     Alert.alert(
-      'Eliminar hábito',
-      '¿Estás seguro de que deseas eliminar este hábito?',
+      "Eliminar hábito",
+      "¿Estás seguro de que deseas eliminar este hábito?",
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: "Cancelar", style: "cancel" },
         {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteHabitRequest(habit.id)
-              router.push("/home");
-            } catch (error) {
-              console.error(error)
-            } finally {
-              reloadAll()
-            };
-          },
+          text: "Eliminar",
+          style: "destructive",
+          onPress: confirmDelete,
         },
-      ]
+      ],
+      { cancelable: true }
     );
+  };
+
+  /** 🔹 Confirmación de eliminación */
+  const confirmDelete = async () => {
+    setLoading(true);
+    try {
+      await deleteHabitRequest(habit.id);
+      if (onDelete) onDelete(habit.id);
+      router.push("/home");
+    } catch (error) {
+      console.error("Error eliminando hábito:", error);
+      Alert.alert("Error", "No se pudo eliminar el hábito");
+    } finally {
+      reloadAll();
+      setLoading(false);
+    }
   };
 
   return (
@@ -136,9 +136,9 @@ export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
 
           <TextInput
             label="Progreso actual (%)"
-            value={String(Math.round(progress * 100))}
+            value={String(progress)}
             keyboardType="numeric"
-            onChangeText={(v) => setProgress(Math.min(Math.max(Number(v) / 100, 0), 1))}
+            onChangeText={(v) => setProgress(Number(v))}
             style={styles.input}
             mode="outlined"
           />
@@ -157,7 +157,7 @@ export const HabitDetailScreen: React.FC<HabitDetailScreenProps> = ({
 
             <Button
               mode="outlined"
-              onPress={handleDelete}
+              onPress={() => onDelete?.(habit.id)}
               textColor="#ff3b30"
               style={styles.deleteButton}
               disabled={loading}

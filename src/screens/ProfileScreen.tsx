@@ -35,7 +35,7 @@ export const ProfileScreen = () => {
         {/* Estadísticas */}
         <View style={styles.statsContainer}>
           <StatCard label="Hábitos totales" value={totalHabits} />
-          <StatCard label="Ratio de hábitos completados" value={completionRate} />
+          <StatCard label="Ratio de hábitos completados" value={`${completionRate}%`} />
           <StatCard label="Hábitos activos" value={activeHabits} />
         </View>
 

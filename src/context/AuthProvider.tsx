@@ -7,6 +7,8 @@ import React, {
   ReactNode,
 } from "react";
 import { useRouter } from "expo-router";
+import { Alert } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loginRequest } from "@/src/services/auth";
 import { getUserRequest } from "@/src/services/user";
 import type { userReadData, userLoginData } from "@/src/schemas/user.schema";
@@ -30,20 +32,25 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const login = useCallback(async (loginData: userLoginData) => {
     try {
+      console.log("authp login")
       setLoading(true);
       setError(null);
 
       // Llamada al endpoint de autenticación
+      // response es {access_token: "frvfrg", token_type: "Bearer"}
       const response = await loginRequest(loginData);
       console.log(response)
 
       // Guardar token (opcional: usar AsyncStorage o SecureStore)
-      // await AsyncStorage.setItem("token", token);
-
-      // Obtener el perfil del usuario autenticado
-      //const data = await userProfileRequest();
       //@ts-ignore
-      setUser(response);
+      await AsyncStorage.setItem("token", response.access_token);
+      // Obtener el perfil del usuario autenticado
+      const data = await getUserRequest();
+      console.log(data)
+      //@ts-ignore
+      setUser(data);
+      //@ts-ignore
+      Alert.alert('Login exitoso', `Bienvenido ${data.email}`);
 
       router.replace("/home");
     } catch (err) {
@@ -53,9 +60,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     }
   }, [router]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     setUser(null);
-    // await AsyncStorage.removeItem("token"); // opcional
+    await AsyncStorage.removeItem("token"); // opcional
     router.replace("/");
   }, [router]);
 

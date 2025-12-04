@@ -20,10 +20,9 @@ export const LoginScreen = () => {
 
   const goToRegister = () => router.push('/');
 
-  const onSubmit = (data: userLoginData) => {
-    login(data)
-    Alert.alert('Login exitoso', `Bienvenido ${data.email}`);
-    router.replace('/home');
+  const onSubmit = async(data: userLoginData) => {
+    console.log("login")
+    await login(data)
   };
 
   return (

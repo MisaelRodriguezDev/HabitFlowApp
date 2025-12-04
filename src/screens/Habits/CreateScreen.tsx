@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { HabitCreateSchema, type habitCreateData as HabitCreate } from '@/src/schemas/habit.schema';
-import { createHabitsRequest, createHabitLogRequest } from '@/src/services/habit';
+import { createHabitsRequest } from '@/src/services/habit';
 import { useAuth } from '@/src/context/AuthProvider';
 import { useHabits } from '@/src/context/HabitProvider';
 

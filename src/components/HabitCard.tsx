@@ -52,7 +52,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, progress = 0, onPre
         <AnimatedCircularProgress
           size={60}
           width={6}
-          fill={progress * 100} // 0-100%
+          fill={progress} // 0-100%
           tintColor={progressColor}
           backgroundColor="#e0e0e0"
           rotation={0}

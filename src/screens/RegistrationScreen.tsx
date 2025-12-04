@@ -38,14 +38,14 @@ export const RegistrationScreen = () => {
     }
 
     try {
-      console.log("registrando")
+      console.log("registrando", data)
       const res = await registerRequest(data);
       console.log(res)
       Alert.alert('Registro exitoso', `Bienvenido, ${data.first_name}!`);
       router.push('/login');
     } catch (error: any) {
       console.error(error)
-      Alert.alert('Error en el registro', error?.message || 'Algo salió mal');
+      Alert.alert('Error en el registro', error?.message || error?.detail || 'Algo salió mal');
     }
   };
 

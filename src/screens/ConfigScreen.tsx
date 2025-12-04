@@ -14,11 +14,11 @@ export const ConfigScreen = () => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, setUser } = useAuth();
-  
+  /*
   const [notifications, setNotifications] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   const [weeklyReports, setWeeklyReports] = useState(true);
-
+*/
   const [isEditing, setIsEditing] = useState(false);
   const [editedUser, setEditedUser] = useState(user);
 
@@ -27,12 +27,12 @@ export const ConfigScreen = () => {
     try {
       // Crear payload validado
       const payload: userUpdateData = UserUpdateSchema.parse({
-        first_name: editedUser.first_name,
-        last_name: editedUser.last_name,
-        email: editedUser.email,
-        phone: editedUser.phone,
-        username: editedUser.username,
-        enabled: editedUser.enabled,
+        first_name: editedUser?.first_name,
+        last_name: editedUser?.last_name,
+        email: editedUser?.email,
+        phone: editedUser?.phone,
+        username: editedUser?.username,
+        enabled: editedUser?.enabled,
       });
 
       // Enviar petición de actualización
@@ -60,7 +60,7 @@ export const ConfigScreen = () => {
   };
 
   const configOptions = [
-    {
+    /*{
       icon: 'bell-outline',
       title: 'Notificaciones',
       description: 'Recibir recordatorios de hábitos',
@@ -75,7 +75,7 @@ export const ConfigScreen = () => {
       type: 'switch',
       value: weeklyReports,
       onValueChange: setWeeklyReports,
-    },
+    },*/
     {
       icon: 'information-outline',
       title: 'Acerca de',
@@ -142,21 +142,21 @@ export const ConfigScreen = () => {
             <View style={styles.editForm}>
               <TextInput
                 label="Nombre"
-                value={editedUser.first_name}
+                value={editedUser?.first_name}
                 onChangeText={(text) => setEditedUser({ ...editedUser, first_name: text })}
                 mode="outlined"
                 style={styles.input}
               />
               <TextInput
                 label="Apellido"
-                value={editedUser.last_name}
+                value={editedUser?.last_name}
                 onChangeText={(text) => setEditedUser({ ...editedUser, last_name: text })}
                 mode="outlined"
                 style={styles.input}
               />
               <TextInput
                 label="Email"
-                value={editedUser.email}
+                value={editedUser?.email}
                 onChangeText={(text) => setEditedUser({ ...editedUser, email: text })}
                 mode="outlined"
                 style={styles.input}
@@ -164,7 +164,7 @@ export const ConfigScreen = () => {
               />
               <TextInput
                 label="Teléfono"
-                value={editedUser.phone}
+                value={editedUser?.phone}
                 onChangeText={(text) => setEditedUser({ ...editedUser, phone: text })}
                 mode="outlined"
                 style={styles.input}
@@ -175,15 +175,15 @@ export const ConfigScreen = () => {
             <View style={styles.userInfo}>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Nombre</Text>
-                <Text style={styles.infoValue}>{user.first_name} {user.last_name}</Text>
+                <Text style={styles.infoValue}>{user?.first_name} {user?.last_name}</Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Email</Text>
-                <Text style={styles.infoValue}>{user.email}</Text>
+                <Text style={styles.infoValue}>{user?.email}</Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Teléfono</Text>
-                <Text style={styles.infoValue}>{user.phone}</Text>
+                <Text style={styles.infoValue}>{user?.phone}</Text>
               </View>
             </View>
           )}

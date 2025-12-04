@@ -19,49 +19,70 @@ import { HabitDetailScreen } from "@/src/screens/Habits/DetailScreen";
 
 import { useHabits } from "@/src/context/HabitProvider";
 import { deleteHabitRequest } from "../services/habit";
+import { habitReadData } from "../schemas/habit.schema";
+import { habitLogReadData } from "../schemas/habitLog.schema";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { habits, habitLogs, loading, totalHabits, completionRate, activeHabits } = useHabits();
 
-  const [selectedHabit, setSelectedHabit] = useState<typeof habits[0] | null>(null);
+  const {
+    habits,
+    loading,
+    reloadAll,
+    getLatestLogForHabit,
+    ensureHabitLogIsUpToDate,
+  } = useHabits();
 
-  /** 🔹 Obtener el progreso del día de cada hábito */
+  const [selectedHabit, setSelectedHabit] = useState<habitReadData | null>(null);
+  const [selectedHabitLog, setSelectedHabitLog] =
+    useState<habitLogReadData | null>(null);
+
+  /** 🔹 Progreso del hábito en el día */
   const getHabitProgress = (habitId: string) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const log = habitLogs.find(
-      (l) => l.habit_id === habitId && l.log_date.slice(0, 10) === today
-    );
-    return log ? log.progress_value : 0;
+    const hl = getLatestLogForHabit(habitId)
+    console.log(hl)
+    return hl ? hl.progress_value : 0
   };
 
-  const handleOpenHabit = (habit: typeof habits[0]) => {
-    setSelectedHabit(habit);
-  };
-
-  const handleSaveHabit = (
-    updatedHabit: typeof habits[0],
-    progress: number,
-    newLog: any
-  ) => {
-    // Aquí podrías actualizar estado global si quieres
+  /** 🔹 Abrir detalle */
+  const handleOpenHabit = async (habit: habitReadData) => {
     setSelectedHabit(null);
+    setSelectedHabitLog(null);
+
+    // 1. Asegurar que el log esté actualizado
+    await ensureHabitLogIsUpToDate(habit);
+
+    // 2. Obtener el log más reciente
+    const latestLog = getLatestLogForHabit(habit.id);
+
+    setSelectedHabit(habit);
+    setSelectedHabitLog(latestLog);
   };
 
+  /** 🔹 Guardar */
+  const handleSaveHabit = () => {
+    setSelectedHabit(null);
+    setSelectedHabitLog(null);
+  };
+
+  /** 🔹 Eliminar hábito */
   const handleDeleteHabit = async (habitId: string) => {
     try {
-      await deleteHabitRequest(habitId)
+      await deleteHabitRequest(habitId);
+      reloadAll()
     } catch (error) {
-      console.error(error)
-      Alert.alert("Error al eliminar el hábito")
+      console.error(error);
+      Alert.alert("Error al eliminar el hábito");
     }
     setSelectedHabit(null);
+    setSelectedHabitLog(null);
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Text style={styles.title}>Tus hábitos</Text>
+
         {loading ? (
           <ActivityIndicator size="large" color="#6C63FF" style={{ marginTop: 40 }} />
         ) : habits.length === 0 ? (
@@ -76,11 +97,9 @@ export default function HomeScreen() {
             />
           ))
         )}
-
-
       </ScrollView>
 
-      {/* FAB para crear hábito */}
+      {/* FAB crear hábito */}
       <FAB
         icon="plus"
         style={styles.fab}
@@ -89,12 +108,13 @@ export default function HomeScreen() {
 
       <BottomNav />
 
-      {/* Modal detalle hábito */}
-      {selectedHabit && (
+      {/* Modal detalle */}
+      {selectedHabit && selectedHabitLog && (
         <Modal visible animationType="slide">
           <HabitDetailScreen
             habit={selectedHabit}
             initialProgress={getHabitProgress(selectedHabit.id)}
+            habitLog={selectedHabitLog}
             onSave={handleSaveHabit}
             onDelete={handleDeleteHabit}
           />
@@ -109,12 +129,5 @@ const styles = StyleSheet.create({
   scrollContainer: { padding: 16, paddingBottom: 100 },
   title: { fontSize: 22, fontWeight: "700", color: "#111827", marginBottom: 20 },
   emptyText: { fontSize: 14, color: "#9CA3AF", textAlign: "center", marginTop: 20 },
-  kpiContainer: {
-    marginTop: 20,
-    padding: 16,
-    backgroundColor: "#EDE9FE",
-    borderRadius: 12,
-  },
-  kpiText: { fontSize: 14, color: "#4B5563", marginBottom: 6 },
   fab: { position: "absolute", right: 20, bottom: 120, backgroundColor: "#6C63FF" },
 });
